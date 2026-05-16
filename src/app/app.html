@@ -3,10 +3,19 @@
     <div class="logo">HomeBudget</div>
 
     <nav class="nav">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Главная</a>
-      <a routerLink="/wallets" routerLinkActive="active">Кошельки</a>
-      <a routerLink="/categories" routerLinkActive="active">Категории</a>
+      @if (isAuthenticated()) {
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Главная</a>
+        <a routerLink="/wallets" routerLinkActive="active">Кошельки</a>
+        <a routerLink="/categories" routerLinkActive="active">Категории</a>
+      }
     </nav>
+    <div class="auth-actions">
+      @if (isAuthenticated()) {
+        <button type="button" class="logout-button" (click)="logout()">Выйти</button>
+      } @else {
+        <a routerLink="/login" routerLinkActive="active" class="login-link">Войти</a>
+      }
+    </div>
   </div>
 </header>
 

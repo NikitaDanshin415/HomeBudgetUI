@@ -11,7 +11,7 @@
 
 .header-grid {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 12px 24px;
 }
@@ -46,4 +46,39 @@
 
 .main-grid {
   display: grid;
+}
+
+
+.auth-actions {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+}
+
+.login-link,
+.logout-button {
+  text-decoration: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font: inherit;
+}
+
+.login-link {
+  color: #1976d2;
+  border: 1px solid #bfdbfe;
+}
+
+.login-link.active {
+  background: #eff6ff;
+}
+
+.logout-button {
+  border: 1px solid #fecaca;
+  background: #fee2e2;
+  color: #991b1b;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  background: #fecaca;
 }
