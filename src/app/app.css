@@ -1,84 +1,73 @@
 .container {
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: 0 16px;
+  max-width: 1540px;
+  margin: auto;
+  padding-inline: clamp(12px, 3vw, 44px);
 }
-
 .header {
-  border-bottom: 1px solid #e5e5e5;
-  padding: 12px 0;
+  background: white;
+  border-bottom: 1px solid #dfe5ef;
 }
-
-.header-grid {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px 24px;
-}
-
-.logo {
-  font-weight: 700;
-  font-size: 18px;
-}
-
-.nav {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: max-content;
-  gap: 12px;
-  justify-content: start;
-}
-
-.nav a {
-  text-decoration: none;
-  color: #333;
-  padding: 6px 10px;
-  border-radius: 8px;
-}
-
-.nav a.active {
-  background: #f2f2f2;
-}
-
-.main {
-  padding: 18px 0;
-}
-
-.main-grid {
-  display: grid;
-}
-
-
+.header-grid,
+.nav,
 .auth-actions {
   display: flex;
   align-items: center;
-  justify-content: end;
+  gap: 8px;
 }
-
-.login-link,
-.logout-button {
+.header-grid {
+  padding-block: 14px;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+}
+.logo {
+  font-weight: 750;
+  font-size: 1.23rem;
+  color: #163f78;
+  letter-spacing: -0.5px;
+}
+.nav {
+  flex-wrap: wrap;
+}
+.nav a {
   text-decoration: none;
+  color: #334864;
+  padding: 7px 10px;
   border-radius: 8px;
-  padding: 6px 12px;
-  font: inherit;
+  font-size: 0.94rem;
 }
-
-.login-link {
-  color: #1976d2;
-  border: 1px solid #bfdbfe;
+.nav a.active,
+.nav a:hover {
+  background: #eaf1ff;
+  color: #134b9e;
 }
-
-.login-link.active {
-  background: #eff6ff;
+.auth-actions {
+  margin-left: auto;
+  font-size: 0.9rem;
 }
-
+.auth-actions span {
+  max-width: min(20vw, 180px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .logout-button {
-  border: 1px solid #fecaca;
-  background: #fee2e2;
-  color: #991b1b;
-  cursor: pointer;
+  min-height: 36px;
+  padding: 6px 12px;
 }
-
-.logout-button:hover {
-  background: #fecaca;
+.main {
+  padding-block: 26px;
+}
+@media (max-width: 920px) {
+  .nav {
+    order: 1;
+    width: 100%;
+    gap: 3px;
+  }
+  .nav a {
+    font-size: 0.86rem;
+    padding: 6px;
+  }
+  .header-grid {
+    gap: 8px;
+  }
 }

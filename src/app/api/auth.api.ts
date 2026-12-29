@@ -1,21 +1,23 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
 
 export interface LoginRequest {
   username: string;
   password: string;
 }
 
-export type LoginResponse = string;
+export interface LoginResponse {
+  token: string;
+  tokenType: 'Bearer';
+}
+
+export const LOGIN_URL = '/api/auth/login';
 
 @Injectable({ providedIn: 'root' })
 export class AuthApi {
-  private readonly loginUrl = '/auth/login';
+  private readonly http = inject(HttpClient);
 
-  constructor(private readonly http: HttpClient) {}
-
-  login(request: LoginRequest): Observable<LoginResponse> {
-    return this.http.post(this.loginUrl, request, { responseType: 'text' });
+  login(request: LoginRequest) {
+    return this.http.post<LoginResponse>(LOGIN_URL, request);
   }
 }

@@ -1,203 +1,69 @@
-.page-grid {
-  display: grid;
-  gap: 24px;
-}
-
-.page-header h1 {
-  margin-bottom: 4px;
-}
-
-.page-header p {
-  margin: 0;
-  color: #5b5b5b;
-}
-
-.tables-grid {
-  display: grid;
-  gap: 24px;
-}
-
-@media (min-width: 900px) {
-  .tables-grid {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-}
-
-.card {
-  border-radius: 12px;
-  border: 1px solid #e3e3e3;
-  background: #ffffff;
-  padding: 20px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
-}
-
-.spend-table{
-  width: 1000px;
-}
-
-.income-table{
-  width: 600px;
-}
-
-.table-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.table-count {
-  font-size: 14px;
-  color: #6b7280;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 10px 8px;
-  text-align: left;
-  border-bottom: 1px solid #ededed;
-  font-size: 14px;
-}
-
-th {
-  font-weight: 600;
-  color: #4b5563;
-}
-
-.entry-row td {
-  background: #f8fafc;
-}
-
-.entry-row input,
-.entry-row select {
-  width: 90%;
-  border-radius: 8px;
-  border: 1px solid #d1d5db;
-  padding: 8px 10px;
-  font-size: 13px;
-  background: #ffffff;
-}
-
 .month-switcher {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 12px;
 }
-
 .month-switcher button {
-  border: 1px solid #d1d5db;
-  background: #ffffff;
-  color: #374151;
-  border-radius: 8px;
-  padding: 6px 12px;
-  font-size: 16px;
-  cursor: pointer;
+  font-size: 1.45rem;
+  line-height: 1;
+  width: 42px;
 }
-
-.month-switcher button:hover {
-  border-color: #93c5fd;
-  color: #1d4ed8;
-}
-
-.month-label {
-  font-weight: 600;
-  color: #111827;
-}
-
-.delete-button {
-  border: none;
-  border-radius: 8px;
-  padding: 6px 10px;
-  background: #fee2e2;
-  color: #991b1b;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.delete-button:hover {
-  background: #fecaca;
-}
-
-.amount-cell {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.amount-cell input {
-  flex: 1;
-}
-
-.entry-row button {
-  border: none;
-  border-radius: 8px;
-  padding: 8px 12px;
-  background: #3b82f6;
-  color: #ffffff;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.entry-row button:hover {
-  background: #2563eb;
-}
-
-.empty-state {
+h1 {
   text-align: center;
-  color: #9ca3af;
-  padding: 16px;
+  font-size: clamp(1.05rem, 3vw, 1.38rem);
+  min-width: min(180px, 48vw);
 }
-
-.error-message {
-  margin: 0;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background: #fee2e2;
-  color: #991b1b;
-  font-weight: 600;
-}
-
-.budget-summary {
+.budget-summary,
+.panels {
   display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-
-.budget-item {
-  display: flex;
-  flex-direction: column;
+.budget-summary .card {
+  display: grid;
   gap: 6px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background: #f9fafb;
+  align-content: start;
 }
-
-.budget-label {
-  font-size: 13px;
-  color: #6b7280;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+.budget-summary span {
+  color: #53647b;
+  font-size: 0.93rem;
 }
-
-.budget-value {
-  font-size: 20px;
-  font-weight: 700;
-  color: #111827;
+.budget-summary strong {
+  font-size: clamp(1.1rem, 2.2vw, 1.55rem);
+  overflow-wrap: anywhere;
 }
-
-.budget-value--positive {
-  color: #16a34a;
+.positive {
+  color: #08744e;
 }
-
-.budget-value--negative {
-  color: #dc2626;
+.negative {
+  color: #b6333a;
+}
+.panels {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.status {
+  color: #375780;
+  font-size: 0.9rem;
+  min-height: 1.5em;
+  margin: -12px 0;
+}
+@media (max-width: 1160px) {
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 660px) {
+  .budget-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .budget-summary .card {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 10px 14px;
+  }
+  .budget-summary strong {
+    grid-column: 2;
+    text-align: right;
+  }
 }

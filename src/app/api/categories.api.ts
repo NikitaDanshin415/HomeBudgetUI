@@ -1,39 +1,24 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { Category } from '../models/category.model';
-
-export type CreateCategoryRequest = Pick<Category, 'name'>;
-export type ArchiveCategoryRequest = Pick<Category, 'id'>;
+import { Injectable, inject } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { Category, CategoryType } from '../models/category.model';
+import { BudgetHttp } from './budget-http';
 
 @Injectable({ providedIn: 'root' })
 export class CategoriesApi {
-  private readonly incomeUrl = 'api/income-categories';
-  private readonly spendUrl = 'api/spend-categories';
+  private readonly budget = inject(BudgetHttp);
 
-  constructor(private readonly http: HttpClient) {}
-
-  getIncome(): Observable<Category[]> {
-    return this.http.get<Category[]>(this.incomeUrl);
+  getAll() {
+    return forkJoin({
+      income: this.budget.get<Category[]>('income-categories'),
+      spend: this.budget.get<Category[]>('spend-categories'),
+    });
   }
 
-  getSpend(): Observable<Category[]> {
-    return this.http.get<Category[]>(this.spendUrl);
+  create(type: CategoryType, name: string) {
+    return this.budget.post(type + '-categories', { name }, {});
   }
 
-  createIncome(req: CreateCategoryRequest): Observable<Category> {
-    return this.http.post<Category>(this.incomeUrl, req);
-  }
-
-  createSpend(req: CreateCategoryRequest): Observable<Category> {
-    return this.http.post<Category>(this.spendUrl, req);
-  }
-
-  archiveIncome(id: number): Observable<Category> {
-    return this.http.patch<Category>(`${this.incomeUrl}/${id}/archived`, {});
-  }
-
-  archiveSpend(id: number): Observable<Category> {
-    return this.http.patch<Category>(`${this.spendUrl}/${id}/archived`, {});
+  archive(type: CategoryType, id: string) {
+    return this.budget.toggleArchive(type + '-categories', id);
   }
 }

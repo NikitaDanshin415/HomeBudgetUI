@@ -1,24 +1,24 @@
 <header class="header">
   <div class="container header-grid">
-    <div class="logo">HomeBudget</div>
-
-    <nav class="nav">
-      @if (isAuthenticated()) {
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Главная</a>
+    <div class="logo">HomeWallet</div>
+    @if (auth.isAuthenticated()) {
+      <nav class="nav" aria-label="Разделы">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+          >Главная</a
+        >
         <a routerLink="/wallets" routerLinkActive="active">Кошельки</a>
         <a routerLink="/categories" routerLinkActive="active">Категории</a>
-      }
-    </nav>
-    <div class="auth-actions">
-      @if (isAuthenticated()) {
-        <button type="button" class="logout-button" (click)="logout()">Выйти</button>
-      } @else {
-        <a routerLink="/login" routerLinkActive="active" class="login-link">Войти</a>
-      }
-    </div>
+        @if (auth.isAdmin()) {
+          <a routerLink="/users" routerLinkActive="active">Пользователи</a>
+        }
+      </nav>
+      <div class="auth-actions">
+        <span>{{ auth.username() }}</span>
+        <button type="button" class="logout-button" (click)="auth.logout()">Выйти</button>
+      </div>
+    }
   </div>
 </header>
-
-<main class="container main main-grid">
+<main class="container main">
   <router-outlet></router-outlet>
 </main>

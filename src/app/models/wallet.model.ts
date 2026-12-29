@@ -1,7 +1,9 @@
+export type Currency = 'RUB' | 'USD' | 'EUR';
+
 export interface Wallet {
-  id: number;
+  id: string;
   name: string;
-  balance: number;
-  currency: 'RUB' | 'USD' | 'EUR';
+  balance: string;
+  currency: Currency;
   archived: boolean;
 }

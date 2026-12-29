@@ -1,27 +1,25 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
 import { Wallet } from '../models/wallet.model';
-
-//Отправляем модель Wallet, но исключаем указанные поля из модели
-export type CreateWalletRequest = Omit<Wallet, 'id' | 'archived'>;
+import { Balance } from '../models/balance.model';
+import { BudgetHttp } from './budget-http';
 
 @Injectable({ providedIn: 'root' })
 export class WalletsApi {
-  // потом вынесем в environment, сейчас проще так
-  private readonly baseUrl = 'api/wallets';
+  private readonly budget = inject(BudgetHttp);
 
-  constructor(private readonly http: HttpClient) {}
-
-  getAll(): Observable<Wallet[]> {
-    return this.http.get<Wallet[]>(this.baseUrl);
+  getAll() {
+    return this.budget.get<Wallet[]>('wallets');
   }
 
-  create(req: CreateWalletRequest): Observable<Wallet> {
-    return this.http.post<Wallet>(this.baseUrl, req);
+  getBalance() {
+    return this.budget.get<Balance>('balance');
   }
 
-  archive(id: number): Observable<Wallet> {
-    return this.http.patch<Wallet>(`${this.baseUrl}/${id}/archived`, {});
+  create({ name, currency, balance }: Pick<Wallet, 'name' | 'currency' | 'balance'>) {
+    return this.budget.post('wallets', { name, currency }, { balance });
+  }
+
+  archive(id: string) {
+    return this.budget.toggleArchive('wallets', id);
   }
 }

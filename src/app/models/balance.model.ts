@@ -1,4 +1,4 @@
 export interface Balance {
-  currency: string;
-  total: number;
+  currency: 'RUB';
+  total: string;
 }

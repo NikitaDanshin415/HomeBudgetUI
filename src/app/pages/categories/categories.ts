@@ -1,49 +1,60 @@
-import {Component, computed, inject} from '@angular/core';
-import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
-import {CategoriesService} from '../../services/categories.service';
-import {Category, CategoryType} from '../../models/category.model';
+import { Component, computed, inject, OnInit } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CategoriesApi } from '../../api/categories.api';
+import { Category, CategoryType } from '../../models/category.model';
+import { Mutation, PageData } from '../../services/request-state';
+import { nameValidator } from '../../shared/validators';
 
 @Component({
   selector: 'app-categories',
-  standalone: true,
   imports: [ReactiveFormsModule],
   templateUrl: './categories.html',
-  styleUrl: './categories.css',
 })
-export class Categories {
-  private readonly formBuilder = inject(FormBuilder);
-  private readonly categoriesService = inject(CategoriesService);
-
-  readonly form = this.formBuilder.nonNullable.group({
-    name: ['', [Validators.required, Validators.minLength(2)]],
-    type: ['spend' as CategoryType, [Validators.required]],
+export class Categories implements OnInit {
+  private readonly api = inject(CategoriesApi);
+  readonly list = new PageData<Record<CategoryType, Category[]>>();
+  readonly save = new Mutation();
+  readonly busy = computed(() => this.save.pending() || !this.list.data());
+  readonly form = inject(FormBuilder).nonNullable.group({
+    name: ['', nameValidator],
+    type: ['spend' as CategoryType, Validators.required],
   });
+  readonly groups = computed(() =>
+    (['income', 'spend'] as const).map((type) => ({
+      type,
+      title: type === 'income' ? 'Доходы' : 'Расходы',
+      categories: [...(this.list.data()?.[type] ?? [])].sort(
+        (a, b) => Number(a.archived) - Number(b.archived),
+      ),
+    })),
+  );
 
-  readonly incomeCategories = computed(() => this.sortCategories(this.categoriesService.income()));
-  readonly spendCategories = computed(() => this.sortCategories(this.categoriesService.spend()));
-  readonly state = this.categoriesService.state;
-  readonly error = this.categoriesService.error;
-
-  async ngOnInit(): Promise<void> {
-    await this.categoriesService.load();
+  ngOnInit(): void {
+    this.load();
   }
 
-  async add(): Promise<void> {
+  load(): void {
+    this.save.error.set(null);
+    this.list.load(this.api.getAll(), 'Не удалось загрузить категории.');
+  }
+
+  add(): void {
+    if (this.busy()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
-
-    const {name, type} = this.form.getRawValue();
-    await this.categoriesService.add({name: name.trim(), type});
-    this.form.controls.name.reset('');
+    const { name, type } = this.form.getRawValue();
+    this.save.run(this.api.create(type, name.trim()), 'Не удалось создать категорию.', () => {
+      this.form.controls.name.reset();
+      this.load();
+    });
   }
 
-  async archive(id: number, type: CategoryType): Promise<void> {
-    await this.categoriesService.archive(type, id);
-  }
-
-  private sortCategories(categories: Category[]): Category[] {
-    return [...categories].sort((a, b) => Number(a.archived) - Number(b.archived));
+  archive(type: CategoryType, id: string): void {
+    if (this.busy()) return;
+    this.save.run(this.api.archive(type, id), 'Не удалось изменить статус категории.', () =>
+      this.load(),
+    );
   }
 }

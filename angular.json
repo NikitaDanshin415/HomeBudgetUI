@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "untitled": {
+    "home-wallet": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -30,6 +30,9 @@
           },
           "configurations": {
             "production": {
+              "security": {
+                "autoCsp": true
+              },
               "budgets": [
                 {
                   "type": "initial",
@@ -56,13 +59,16 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "untitled:build:production"
+              "buildTarget": "home-wallet:build:production"
             },
             "development": {
-              "buildTarget": "untitled:build:development"
+              "buildTarget": "home-wallet:build:development"
             }
           },
-          "defaultConfiguration": "development"
+          "defaultConfiguration": "development",
+          "options": {
+            "proxyConfig": "proxy.conf.cjs"
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test"

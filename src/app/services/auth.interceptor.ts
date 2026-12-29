@@ -1,20 +1,32 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { tap, throwError } from 'rxjs';
+import { LOGIN_URL } from '../api/auth.api';
 import { AuthService } from './auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
-  const authService = inject(AuthService);
-  const token = authService.token();
-
-  if (!token || request.url.includes('/auth/login')) {
+  const url = new URL(request.url, document.baseURI);
+  if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) {
     return next(request);
   }
+  const apiRequest = request.clone({ timeout: 30000, cache: 'no-store' });
+  if (url.pathname === LOGIN_URL) return next(apiRequest);
 
+  const auth = inject(AuthService);
+  const session = auth.currentSession();
+  if (!session) {
+    if (auth.isAuthenticated()) auth.logout(true);
+    return throwError(() => new HttpErrorResponse({ status: 401, url: request.url }));
+  }
   return next(
-    request.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`,
+    apiRequest.clone({
+      setHeaders: { Authorization: 'Bearer ' + session.token },
+    }),
+  ).pipe(
+    tap({
+      error: (error) => {
+        if (error instanceof HttpErrorResponse && error.status === 401) auth.expire(session);
       },
-    })
+    }),
   );
 };

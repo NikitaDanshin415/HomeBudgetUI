@@ -1,72 +1,61 @@
 <section class="page-grid">
-  <h1>Категории</h1>
-  <form class="form" [formGroup]="form" (ngSubmit)="add()">
-    <div class="field">
-      <label class="label" for="name">Название</label>
-      <input id="name" class="input" type="text" formControlName="name" placeholder="Например: Продукты"/>
-      <div class="error-slot">
+  <div class="page-title">
+    <h1>Категории</h1>
+    <button type="button" (click)="load()" [disabled]="save.pending() || list.loading()">
+      Обновить
+    </button>
+  </div>
+  <form [formGroup]="form" (ngSubmit)="add()">
+    <fieldset class="form" [disabled]="busy()">
+      <div class="field">
+        <label for="name">Название</label>
+        <input
+          id="name"
+          class="input"
+          formControlName="name"
+          placeholder="Например, продукты"
+          required
+        />
         @if (form.controls.name.touched && form.controls.name.invalid) {
-          <div class="error">Введите название (минимум 2 символа)</div>
+          <span class="error">Введите название до 120 символов.</span>
         }
       </div>
-    </div>
-
-    <div class="field">
-      <label class="label" for="type">Тип</label>
-      <select id="type" class="input" formControlName="type">
-        <option value="spend">Расходы</option>
-        <option value="income">Доходы</option>
-      </select>
-    </div>
-
-    <button class="add-btn" type="submit">+ Добавить</button>
+      <div class="field">
+        <label for="type">Тип</label>
+        <select id="type" class="input" formControlName="type">
+          <option value="spend">Расходы</option>
+          <option value="income">Доходы</option>
+        </select>
+      </div>
+      <button class="add-btn" type="submit">Добавить категорию</button>
+    </fieldset>
   </form>
-
-  @if (state() === 'loading') {
-    <p>Загрузка...</p>
+  @if (list.loading()) {
+    <p role="status">Загрузка категорий…</p>
   }
-
-  @if (error()) {
-    <p class="api-error">{{ error() }}</p>
+  @if (list.error() || save.error()) {
+    <p class="api-error" role="alert">{{ list.error() || save.error() }}</p>
   }
-
-  @if (state() !== 'loading') {
-    <div class="section">
-      <h2>Доходы</h2>
-      <div class="categories">
-        @for (category of incomeCategories(); track category.id) {
-          <div class="category" [class.archived-background]="category.archived">
-            <div class="name">{{ category.name }}</div>
-            @if (category.archived) {
-              <div class="archived">В архиве</div>
-            }
-            <div class="actions">
-              <button class="archive-btn" type="button" (click)="archive(category.id, 'income')">
-                {{ category.archived ? 'Вернуть' : 'Архивировать' }}
+  @if (list.data()) {
+    @for (group of groups(); track group.type) {
+      <section>
+        <h2>{{ group.title }}</h2>
+        <div class="items">
+          @for (category of group.categories; track category.id) {
+            <article class="card item" [class.archived]="category.archived">
+              <strong>{{ category.name }}</strong>
+              @if (category.archived) {
+                <small>В архиве</small>
+              }
+              <button type="button" (click)="archive(group.type, category.id)" [disabled]="busy()">
+                {{ category.archived ? 'Восстановить' : 'Архивировать' }}
               </button>
-            </div>
-          </div>
-        }
-      </div>
-    </div>
-
-    <div class="section">
-      <h2>Расходы</h2>
-      <div class="categories">
-        @for (category of spendCategories(); track category.id) {
-          <div class="category" [class.archived-background]="category.archived">
-            <div class="name">{{ category.name }}</div>
-            @if (category.archived) {
-              <div class="archived">В архиве</div>
-            }
-            <div class="actions">
-              <button class="archive-btn" type="button" (click)="archive(category.id, 'spend')">
-                {{ category.archived ? 'Вернуть' : 'Архивировать' }}
-              </button>
-            </div>
-          </div>
-        }
-      </div>
-    </div>
+            </article>
+          } @empty {
+            <p class="muted">Нет категорий</p>
+          }
+        </div>
+      </section>
+    }
   }
 </section>

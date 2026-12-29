@@ -1,59 +1,71 @@
-# Untitled
+# HomeWallet Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.0.5.
+Angular 22 и TypeScript 6. Интерфейс для [HomeWallet](https://github.com/NikitaDanshin415/HomeWallet). Все участники работают с одним семейным бюджетом. Роль ADMIN дополнительно открывает страницу создания пользователей.
 
-## Development server
+## Локальный запуск
 
-To start a local development server, run:
+1. Установите Node.js 24.15+ в пределах ветки 24 или совместимую версию из `engines` в `package.json`. Проект проверен на Node.js 24.22.1.
+2. Запустите HomeWallet на порту 8081. Сервер использует Java 21 и PostgreSQL. В каталоге настроенного бэкенда выполните `.\gradlew.bat bootRun` в PowerShell или `./gradlew bootRun` в Linux и macOS. Запуск применяет миграции к выбранной базе.
+3. В каталоге фронтенда выполните следующие команды.
 
-```bash
-ng serve
+```sh
+npm ci
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Откройте [localhost:4200](http://localhost:4200/). Используйте существующую учётную запись HomeWallet. Для новой пустой базы начального администратора создаёт бэкенд. Данные подключения к БД, секрет JWT и параметры администратора задавайте только на сервере.
 
-## Code scaffolding
+В Windows при ограничении на запуск скриптов PowerShell используйте `npm.cmd` вместо `npm`.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### Совместимость с сервером
 
-```bash
-ng generate component component-name
+Сверено с [контроллерами HomeWallet в aeb538d](https://github.com/NikitaDanshin415/HomeWallet/tree/aeb538d0fbd9ada1ae482b185a7989b6d15c0148/src/main/java/ru/dn/homewallet/controller). В этом коммите отсутствуют три класса, на которые ссылается основной код. Для сборки бэкенда нужна версия с `config/ExchangeRates.java`, `dto/CreateUserRequest.java` и `validator/FinancialValidation.java` в пакете `ru.dn.homewallet`. Для проверки использована локальная сборка с этими файлами.
+
+### Адрес API
+
+`npm start` и `ng serve` читают [proxy.conf.cjs](proxy.conf.cjs) через `angular.json`. Браузер обращается к `/api/...` на том же хосте. Прокси убирает префикс `/api` и передаёт запрос на `http://127.0.0.1:8081`. Например, `POST /api/auth/login` попадает на `POST /auth/login`.
+
+Для другого доверенного адреса задайте `HOMEWALLET_API` до запуска фронтенда. Адрес должен указывать на корень сервера без `/api`. После изменения адреса перезапустите Angular.
+
+```powershell
+$env:HOMEWALLET_API = 'http://127.0.0.1:8082'
+npm.cmd start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+В Linux и macOS используйте `HOMEWALLET_API=http://127.0.0.1:8082 npm start`. Для удалённого сервера используйте HTTPS.
 
-```bash
-ng generate --help
+## Работа с бюджетом
+
+- После входа JWT сохраняется в `sessionStorage` текущей вкладки. При перезагрузке страницы вход восстанавливается без продления срока действия токена. Выход, истечение JWT или ответ 401 от защищённого API очищают сессию. Если браузер блокирует хранилище, вход действует только до перезагрузки. Пароль приложение не сохраняет.
+- Создайте кошелёк в RUB, USD или EUR и категорию соответствующего типа. Начальный баланс может быть отрицательным. Кошелёк с нулевым остатком можно архивировать. Для операций с архивным кошельком сначала восстановите его.
+- Указывайте положительные суммы с точкой или запятой. Допускаются до 17 цифр в целой части и до двух в дробной. При передаче сумм и идентификаторов используется `lossless-json`, а для суммирования — целые числа `bigint` в минимальных единицах валюты.
+- Операция относится к месяцу указанной даты. В сводке за месяц каждая валюта показана отдельно. «Баланс сейчас» приходит из `GET /balance` в рублях по курсам сервера и не зависит от выбранного месяца.
+- Если соединение прервалось при сохранении, обновите данные перед повтором. Блокировка кнопки защищает от двойного нажатия, но сервер не предоставляет ключи идемпотентности.
+
+## Проверки и сборка
+
+| Команда | Результат |
+| --- | --- |
+| `npm run test:ci` | Однократный запуск Vitest и Angular TestBed с подменой HTTP, без подключения к БД |
+| `npm test` | Тесты в режиме наблюдения |
+| `npm run format:check` | Проверка форматирования |
+| `npm audit` | Проверка зависимостей по реестру npm |
+| `npm run build` | Production-сборка в `dist/home-wallet/browser` с автоматической CSP для скриптов |
+
+## Размещение за обратным прокси
+
+Раздавайте содержимое `dist/home-wallet/browser` из корня сайта через HTTPS. Для Nginx добавьте в соответствующий блок `server` следующие правила. Завершающий слеш в `proxy_pass` убирает префикс `/api/`.
+
+```nginx
+location /api/ {
+    proxy_pass http://127.0.0.1:8081/;
+    proxy_set_header Authorization $http_authorization;
+    proxy_cache off;
+}
+
+location / {
+    try_files $uri $uri/ /index.html;
+}
 ```
 
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Проверить маршрутизацию можно запросом `GET /api/balance` без входа. HomeWallet вернёт 401. Если приходит HTML, проверьте правило для `/api/`. Если прокси сообщает об отказе в подключении, проверьте адрес и порт бэкенда.

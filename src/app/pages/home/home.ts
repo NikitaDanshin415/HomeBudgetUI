@@ -1,211 +1,122 @@
-import {CommonModule} from '@angular/common';
-import {Component, OnInit, computed, inject} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {CategoriesService} from '../../services/categories.service';
-import {WalletsService} from '../../services/wallets.service';
-import {SpendService} from '../../services/spend.service';
-import {IncomeService} from '../../services/income.service';
-import {BalanceService} from '../../services/balance.service';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { CategoriesApi } from '../../api/categories.api';
+import { EntriesApi } from '../../api/entries.api';
+import { WalletsApi } from '../../api/wallets.api';
+import { Balance } from '../../models/balance.model';
+import { Category, CategoryType } from '../../models/category.model';
+import { Entry } from '../../models/entry.model';
+import { Wallet } from '../../models/wallet.model';
+import { Mutation, PageData } from '../../services/request-state';
+import { formatMoney, totals } from '../../shared/money';
+import { EntryPanel } from './entry-panel';
+
+interface Directory {
+  categories: Record<CategoryType, Category[]>;
+  wallets: Wallet[];
+}
 
 @Component({
   selector: 'app-home',
-  standalone: true,
+  imports: [EntryPanel],
+  providers: [Mutation],
   templateUrl: './home.html',
   styleUrl: './home.css',
-  imports: [CommonModule, FormsModule],
 })
 export class Home implements OnInit {
-  private readonly categoriesService = inject(CategoriesService);
-  private readonly walletsService = inject(WalletsService);
-  private readonly spendService = inject(SpendService);
-  private readonly incomeService = inject(IncomeService);
-  private readonly balanceService = inject(BalanceService);
-  readonly monthNames = [
-    'Январь',
-    'Февраль',
-    'Март',
-    'Апрель',
-    'Май',
-    'Июнь',
-    'Июль',
-    'Август',
-    'Сентябрь',
-    'Октябрь',
-    'Ноябрь',
-    'Декабрь',
-  ];
-  selectedMonthIndex = new Date().getMonth();
-  selectedYear = new Date().getFullYear();
-  incomeAmount: number | null = null;
-  incomeDate = '';
-  incomeCategoryId: number | null = null;
-  incomeWalletId: number | null = null;
+  private readonly categories = inject(CategoriesApi);
+  private readonly wallets = inject(WalletsApi);
+  private readonly entries = inject(EntriesApi);
+  readonly save = inject(Mutation);
+  readonly directory = new PageData<Directory>();
+  readonly report = new PageData<Record<CategoryType, Entry[]>>();
+  readonly balance = new PageData<Balance>();
+  readonly money = formatMoney;
+  readonly notice = signal('');
+  readonly types = ['spend', 'income'] as const;
 
-  expenseDescription = '';
-  expenseAmount: number | null = null;
-  expenseDate = '';
-  expenseCategoryId: number | null = null;
-  expenseWalletId: number | null = null;
+  private readonly today = new Date();
+  readonly period = signal(this.today.getFullYear() * 12 + this.today.getMonth());
+  readonly firstPeriod = 12; // January, year 1
+  readonly lastPeriod = 9999 * 12 + 11;
+  readonly year = computed(() => Math.floor(this.period() / 12));
+  readonly month = computed(() => (this.period() % 12) + 1);
+  readonly monthLabel = computed(() => {
+    const month = new Date(2000, this.month() - 1, 1).toLocaleString('ru-RU', { month: 'long' });
+    return month[0].toUpperCase() + month.slice(1) + ' ' + this.year();
+  });
+  readonly walletMap = computed(
+    () => new Map(this.directory.data()?.wallets.map((wallet) => [wallet.id, wallet])),
+  );
+  readonly sums = computed(() => {
+    const data = this.report.data();
+    if (!data || !this.directory.data()) return null;
+    return {
+      income: totals(data.income, this.walletMap()),
+      spend: totals(data.spend, this.walletMap()),
+    };
+  });
 
-  readonly incomes = this.incomeService.incomes;
-  readonly expenses = this.spendService.spends;
-  readonly balance = this.balanceService.balance;
-  readonly incomeCategories = this.categoriesService.income;
-  readonly spendCategories = this.categoriesService.spend;
-  readonly wallets = this.walletsService.wallets;
-  readonly activeIncomeCategories = computed(() =>
-    this.incomeCategories().filter(category => !category.archived)
+  readonly loadError = computed(
+    () => this.directory.error() || this.report.error() || this.balance.error(),
   );
-  readonly activeSpendCategories = computed(() =>
-    this.spendCategories().filter(category => !category.archived)
-  );
-  readonly totalIncome = computed(() =>
-    this.incomes().reduce((total, income) => total + income.amount, 0)
-  );
-  readonly totalExpense = computed(() =>
-    this.expenses().reduce((total, expense) => total + expense.amount, 0)
-  );
-  readonly activeWallets = computed(() => this.wallets().filter(wallet => !wallet.archived));
-  readonly errorMessage = computed(
-    () =>
-      this.categoriesService.error() ??
-      this.walletsService.error() ??
-      this.incomeService.error() ??
-      this.spendService.error() ??
-      this.balanceService.error()
+  readonly loading = computed(
+    () => this.directory.loading() || this.report.loading() || this.balance.loading(),
   );
 
-  get monthLabel(): string {
-    return `${this.monthNames[this.selectedMonthIndex]} ${this.selectedYear}`;
+  ngOnInit(): void {
+    this.reload();
   }
 
-  async ngOnInit(): Promise<void> {
-    await Promise.all([
-      this.categoriesService.load(),
-      this.walletsService.load(),
-      this.loadEntries(),
-      this.balanceService.load(),
-    ]);
-
-    this.ensureDefaults();
+  reload(): void {
+    if (this.save.pending()) return;
+    this.notice.set('');
+    this.save.error.set(null);
+    this.directory.load(
+      forkJoin({
+        categories: this.categories.getAll(),
+        wallets: this.wallets.getAll(),
+      }),
+      'Не удалось загрузить кошельки и категории.',
+    );
+    this.loadReport();
+    this.loadBalance();
   }
 
-  async changeMonth(delta: number): Promise<void> {
-    const nextDate = new Date(this.selectedYear, this.selectedMonthIndex + delta, 1);
-    this.selectedYear = nextDate.getFullYear();
-    this.selectedMonthIndex = nextDate.getMonth();
-    await this.loadEntries();
+  changeMonth(delta: number): void {
+    const next = this.period() + delta;
+    if (this.save.pending() || next < this.firstPeriod || next > this.lastPeriod) return;
+    this.period.set(next);
+    this.notice.set('');
+    this.loadReport();
   }
 
-  async addIncome(): Promise<void> {
-    if (
-      this.incomeAmount === null ||
-      !this.incomeDate ||
-      this.incomeCategoryId === null ||
-      this.incomeWalletId === null
-    ) {
-      return;
-    }
-
-    await this.incomeService.add({
-      amount: this.incomeAmount,
-      incomeDate: this.incomeDate,
-      incomeCategoryId: this.incomeCategoryId,
-      walletId: this.incomeWalletId,
-    });
-
-    await this.refreshBalance();
-    this.incomeAmount = null;
-    this.incomeDate = '';
+  refreshAfterChange(date: string | null): void {
+    // Keep the selected period. A backdated entry belongs to its own monthly report.
+    const period =
+      this.year().toString().padStart(4, '0') + '-' + String(this.month()).padStart(2, '0');
+    this.notice.set(
+      !date
+        ? 'Операция удалена.'
+        : date.startsWith(period + '-')
+          ? 'Операция добавлена.'
+          : 'Операция добавлена за ' + date.split('-').reverse().join('.') + '.',
+    );
+    this.loadReport();
+    this.loadBalance();
   }
 
-
-
-  async addExpense(): Promise<void> {
-    if (
-      !this.expenseDescription ||
-      this.expenseAmount === null ||
-      !this.expenseDate ||
-      this.expenseCategoryId === null ||
-      this.expenseWalletId === null
-    ) {
-      return;
-    }
-
-    await this.spendService.add({
-      description: this.expenseDescription,
-      amount: this.expenseAmount,
-      date: this.expenseDate,
-      spendCategoryId: this.expenseCategoryId,
-      walletId: this.expenseWalletId,
-    });
-
-    await this.refreshBalance();
-    this.expenseDescription = '';
-    this.expenseAmount = null;
-    this.expenseDate = '';
+  private loadReport(): void {
+    this.report.load(
+      forkJoin({
+        income: this.entries.incomes(this.year(), this.month()),
+        spend: this.entries.expenses(this.year(), this.month()),
+      }),
+      'Не удалось загрузить операции за месяц.',
+    );
   }
 
-  async deleteIncome(id: number): Promise<void> {
-    await this.incomeService.remove(id);
-    await this.refreshBalance();
-  }
-
-  async deleteExpense(id: number): Promise<void> {
-    await this.spendService.remove(id);
-    await this.refreshBalance();
-  }
-
-  getIncomeCategoryName(id: number): string {
-    return this.incomeCategories().find(category => category.id === id)?.name ?? '—';
-  }
-
-  getSpendCategoryName(id: number): string {
-    return this.spendCategories().find(category => category.id === id)?.name ?? '—';
-  }
-
-  getWalletName(id: number): string {
-    return this.wallets().find(wallet => wallet.id === id)?.name ?? '—';
-  }
-
-  getCurrencySymbol(currency: string | null | undefined): string {
-    if (!currency) {
-      return '₽';
-    }
-    if (currency.toUpperCase() === 'RUB') {
-      return '₽';
-    }
-    return currency.toUpperCase();
-  }
-
-  private ensureDefaults(): void {
-    const incomeCategory = this.activeIncomeCategories()[0];
-    const spendCategory = this.activeSpendCategories()[0];
-    const wallet = this.activeWallets()[0];
-
-    if (incomeCategory && this.incomeCategoryId === null) {
-      this.incomeCategoryId = incomeCategory.id;
-    }
-    if (spendCategory && this.expenseCategoryId === null) {
-      this.expenseCategoryId = spendCategory.id;
-    }
-    if (wallet) {
-      if (this.incomeWalletId === null) {
-        this.incomeWalletId = wallet.id;
-      }
-      if (this.expenseWalletId === null) {
-        this.expenseWalletId = wallet.id;
-      }
-    }
-  }
-
-  private async loadEntries(): Promise<void> {
-    const month = this.selectedMonthIndex + 1;
-    const year = this.selectedYear;
-    await Promise.all([this.incomeService.load(year, month), this.spendService.load(year, month)]);
-  }
-
-  private async refreshBalance(): Promise<void> {
-    await this.balanceService.load();
+  private loadBalance(): void {
+    this.balance.load(this.wallets.getBalance(), 'Не удалось загрузить общий баланс.');
   }
 }
